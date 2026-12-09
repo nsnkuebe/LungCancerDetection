@@ -195,11 +195,10 @@ The system has four layers:
 
 ```text
 Dataset/
-├── The IQ-OTHNCCD lung cancer dataset (original, not changed)/
+├── The IQ-OTHNCCD lung cancer dataset/
 │   ├── Normal/
 │   ├── Benign/
 │   └── Malignant/
-├── The IQ-OTHNCCD lung cancer dataset/       # existing 1,054-image working set
 └── artifacts/
     ├── candidate_case_groups.csv
     ├── deduplicated_manifest.csv
