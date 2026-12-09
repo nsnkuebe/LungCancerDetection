@@ -1,0 +1,26 @@
+name: LungCancerDetection pipeline validation
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Compile Python sources
+        run: python -m compileall -q src "EDA code"
+      - name: Run focused pipeline tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate cleaning and candidate-group stages
+        run: |
+          python -c "from src.data.clean_dataset import write_cleaning_artifacts; print(write_cleaning_artifacts())"
+          python "EDA code/adjacent_slice_groups.py" --threshold 0.90 --output "Dataset/artifacts/candidate_case_groups_0.90.csv"
+          python -c "from pathlib import Path; from src.data.clean_dataset import write_cleaning_artifacts; from src.data.split_dataset import create_split_manifest; manifest,_=write_cleaning_artifacts(); create_split_manifest(manifest, Path('Dataset/artifacts/candidate_case_groups_0.90.csv'), Path('Dataset/artifacts/split_manifest.csv'), allow_inferred_groups=True)"
