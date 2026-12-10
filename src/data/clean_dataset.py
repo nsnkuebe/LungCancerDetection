@@ -14,7 +14,7 @@ ARTIFACT_ROOT = DATASET_ROOT.parent / (
 
 
 def image_digest(path: Path) -> str:
-    """Hash decoded RGB pixels so metadata and JPEG encoding do not affect identity."""
+    """Hash image dimensions and decoded RGB pixels to detect exact pixel duplicates without relying on file metadata."""
     try:
         with Image.open(path) as source:
             image = source.convert("RGB")

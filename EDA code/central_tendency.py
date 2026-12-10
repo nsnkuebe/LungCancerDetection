@@ -1,9 +1,13 @@
-from math import sqrt
+
 from pathlib import Path
+from math import sqrt
+from statistics import mean
 
 from PIL import Image
+import numpy as np
 
 
+# Dataset directory
 DATASET_ROOT = (
     Path(__file__).resolve().parent.parent
     / "Dataset"
@@ -11,59 +15,97 @@ DATASET_ROOT = (
 )
 
 
-def value_at_rank(histogram: list[int], rank: int) -> int:
-    cumulative = 0
-    for value, frequency in enumerate(histogram):
-        cumulative += frequency
-        if cumulative > rank:
-            return value
-    raise ValueError("Rank is outside the pixel histogram.")
+def calculate_statistics(path):
+    """Calculate intensity statistics for one image."""
+
+    with Image.open(path) as image:
+
+        # Convert the image to grayscale
+        grayscale = image.convert("L")
+
+        # Convert the image into a NumPy array
+        pixels = np.asarray(grayscale).flatten()
+
+        # Calculate the mean
+        image_mean = np.mean(pixels)
+
+        # Calculate the median
+        image_median = np.median(pixels)
+
+        # Calculate the mode
+        histogram = np.bincount(pixels, minlength=256)
+        image_mode = np.argmax(histogram)
+
+        # Calculate the population standard deviation
+        image_std = np.std(pixels, ddof=0)
+
+        return (
+            float(image_mean),
+            float(image_median),
+            int(image_mode),
+            float(image_std),
+            pixels.size
+        )
 
 
-def main() -> None:
+def main():
+
     if not DATASET_ROOT.is_dir():
-        raise FileNotFoundError(f"Dataset directory not found: {DATASET_ROOT}")
+        raise FileNotFoundError(DATASET_ROOT)
 
-    print("Class | Images | Pixels | Mean | Median | Mode | Standard deviation")
-    for class_dir in sorted(path for path in DATASET_ROOT.iterdir() if path.is_dir()):
+    print(
+        "Class | Images | Pixels | Mean | Median | "
+        "Mode | Standard deviation"
+    )
+
+    for class_dir in sorted(DATASET_ROOT.iterdir()):
+
+        if not class_dir.is_dir():
+            continue
+
         images = sorted(
-            path
-            for path in class_dir.iterdir()
-            if path.is_file() and path.suffix.lower() in (".jpg", ".jpeg")
+            path for path in class_dir.iterdir()
+            if path.is_file()
+            and path.suffix.lower() in (".jpg", ".jpeg")
         )
+
         if not images:
-            raise ValueError(f"No JPEG images found in class folder: {class_dir}")
+            continue
 
-        histogram = [0] * 256
-        image_mean_sum = 0.0
+        means = []
+        medians = []
+        modes = []
+        standard_deviations = []
+
+        pixel_count = 0
+
         for path in images:
-            with Image.open(path) as image:
-                grayscale = image.convert("L")
-                image_histogram = grayscale.histogram()
-                image_pixel_count = sum(image_histogram)
-                image_mean_sum += (
-                    sum(value * count for value, count in enumerate(image_histogram))
-                    / image_pixel_count
-                )
-                for value, frequency in enumerate(image_histogram):
-                    histogram[value] += frequency
 
-        pixel_count = sum(histogram)
-        mean = image_mean_sum / len(images)
-        median = (
-            value_at_rank(histogram, (pixel_count - 1) // 2)
-            + value_at_rank(histogram, pixel_count // 2)
-        ) / 2
-        mode = max(range(256), key=histogram.__getitem__)
-        second_moment = (
-            sum(value**2 * count for value, count in enumerate(histogram))
-            / pixel_count
-        )
-        standard_deviation = sqrt(second_moment - mean**2)
+            mu, med, mode, std, count = (
+                calculate_statistics(path)
+            )
+
+            means.append(mu)
+            medians.append(med)
+            modes.append(mode)
+            standard_deviations.append(std)
+
+            pixel_count += count
+
+        # Calculate class-level averages
+        class_mean = mean(means)
+        class_median = mean(medians)
+        class_mode = mean(modes)
+        class_std = mean(standard_deviations)
 
         print(
-            f"{class_dir.name} | {len(images)} | {pixel_count} | "
-            f"{mean:.2f} | {median:g} | {mode} | {standard_deviation:.2f}"
+            f"{class_dir.name} | "
+            f"{len(images)} | "
+            f"{pixel_count} | "
+            f"{class_mean:.2f} | "
+            f"{class_median:.2f} | "
+            f"{class_mode:.2f} | "
+            f"{class_std:.2f}"
         )
 
 

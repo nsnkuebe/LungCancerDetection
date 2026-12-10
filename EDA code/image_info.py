@@ -2,7 +2,11 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from PIL import Image
 
-root = Path("../Dataset")
+root = (
+    Path(__file__).resolve().parent.parent
+    / "Dataset"
+    / "The IQ-OTHNCCD lung cancer dataset"
+)
 stats = defaultdict(lambda: defaultdict(Counter))
 
 for f in root.rglob("*"):
